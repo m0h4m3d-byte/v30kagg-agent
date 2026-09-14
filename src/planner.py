@@ -30,20 +30,12 @@ def plant_target(day: int) -> int:
     return PLANT_TARGET_FULL if day <= STRAWBERRY_LAST_DAY else PLANT_TARGET_LATE
 
 
-DEFAULT_CROP_ORDER = ("STRAWBERRY", "MELON", "WHEAT")
+DEFAULT_CROP_ORDER = ("STRAWBERRY", "TOMATO", "WHEAT", "MELON", "CARROT")
 
 
 def _advisor_crop_order(day, market_ctx):
-    """Strawberry leads ONLY when its harvest-day projection is healthy.
-
-    Calibration on solo benchmarks:
-      * Weak-forever worlds plateau at $160-185 through the whole
-        strawberry window (seeds 11/21/22).
-      * Recovering worlds are IDENTICAL until ~day 9, then jump to $200+
-        when a strawberry-consuming shop unlocks (seeds 1/6/19).
-    Therefore no decision before day ADVISOR_MIN_DAY carries signal: every
-    world reads ~$160-170 then. Demotion is evaluated daily from day 10 on,
-    inside the strawberry planting window (starts day 8, melon ends day 13).
+    """Market-aware ranking: use MarketModel projection to rank crops by harvest price.
+    Flood game 109033882: TOMATO 215$ >> WHEAT 58$ >> MELON 28$ — fixed STRAW>MELON>WHEAT loses.
     """
     try:
         from src.decision_engine import project_harvest_prices
@@ -51,12 +43,39 @@ def _advisor_crop_order(day, market_ctx):
     except Exception:
         proj = {}
 
+    # If we have projections, rank by projected price * yield density
+    if proj and any(v is not None for v in proj.values()):
+        scored = []
+        for crop in ("STRAWBERRY", "TOMATO", "WHEAT", "MELON", "CARROT"):
+            if not _crop_season_active(crop, day):
+                continue
+            price = proj.get(crop)
+            if price is None:
+                continue
+            # Rough ROI proxy: price * max_yield / occupancy
+            from src.constants import CROP_CONFIG as CC
+            cd = CC.get(crop, {})
+            occ = (17 if crop == "STRAWBERRY" else 12 if crop == "TOMATO" else cd.get("max_yield_day", 4)+1)
+            roi = (price * cd.get("max_yield", 4)) / max(1, occ)
+            scored.append((roi, crop))
+        if scored:
+            scored.sort(reverse=True)
+            # Keep strawberry demotion logic: if STRAW weak, push to end
+            ranked = [c for _, c in scored]
+            if is_strawberry_season(day):
+                straw_proj = proj.get("STRAWBERRY")
+                if straw_proj is not None and straw_proj < STRAW_LEAD_THRESHOLD and day >= ADVISOR_MIN_DAY:
+                    if "STRAWBERRY" in ranked:
+                        ranked.remove("STRAWBERRY")
+                        ranked.append("STRAWBERRY")
+            return ranked
+
+    # Fallback to legacy strawberry-lead logic
     straw_active = is_strawberry_season(day)
     straw_ok = (straw_active and
                 (day < ADVISOR_MIN_DAY or
                   proj.get("STRAWBERRY") is None or
                   proj.get("STRAWBERRY", 0) >= STRAW_LEAD_THRESHOLD))
-
     order = []
     if straw_ok:
         order.append("STRAWBERRY")
@@ -66,7 +85,7 @@ def _advisor_crop_order(day, market_ctx):
         if _crop_season_active(crop, day):
             order.append(crop)
     if straw_active and not straw_ok:
-        order.append("STRAWBERRY")  # still plant some if nothing else fits
+        order.append("STRAWBERRY")
     return order or list(DEFAULT_CROP_ORDER)
 
 

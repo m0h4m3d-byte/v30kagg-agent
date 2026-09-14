@@ -399,7 +399,7 @@ class MarketEngine:
             sell_capped("FERTILIZER", fert - fert_reserve, cap)
 
         melon = shed.get("MELON", 0)
-        if melon > 0 and (force_dump or prices.get("MELON", 250) >= 30 or day >= 12):
+        if melon > 0 and (force_dump or prices.get("MELON", 250) >= 180):
             cap = MARKET_AWARE_CAPS["MELON"] if MARKET_AWARE_ON else 80
             sell_capped("MELON", melon, cap)
 

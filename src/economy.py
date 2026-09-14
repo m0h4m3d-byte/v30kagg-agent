@@ -415,7 +415,7 @@ class MarketEngine:
 
         wheat = shed.get("WHEAT", 0)
         sell_wheat_min = 0 if force_dump else animals_now + FEED_RESERVE
-        if wheat > sell_wheat_min and (force_dump or prices.get("WHEAT", 25) >= 20):
+        if wheat > sell_wheat_min and (force_dump or prices.get("WHEAT", 25) >= 25):
             cap = MARKET_AWARE_CAPS["WHEAT"] if MARKET_AWARE_ON else 150
             sell_capped("WHEAT", wheat - sell_wheat_min, cap)
 

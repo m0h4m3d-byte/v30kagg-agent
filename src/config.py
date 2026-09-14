@@ -10,7 +10,7 @@ To change a value, edit it HERE ONLY. No hidden env var can override it.
 # ============================================================
 # Core economy — frozen effective values (were KAGG_* defaults)
 # ============================================================
-PLAN = {"COW": 10, "SHEEP": 5, "GOOSE": 0, "MELON": 12, "STRAWBERRY": 20, "WHEAT": 15}
+PLAN = {"COW": 8, "SHEEP": 7, "GOOSE": 0, "MELON": 6, "STRAWBERRY": 25, "WHEAT": 18}
 
 LAND_COSTS = [1000, 2000, 4000]
 LAND_DAYS = [6, 9, 12]
@@ -20,7 +20,7 @@ HIRE_RAMP = 4
 PASTURE_BUFFER = 2
 RESERVE = 15
 SHED_CAPACITY = 100
-SHED_DUMP_AT = 80
+SHED_DUMP_AT = 85
 
 SELL_HOLD_DAY = {"MILK": 0, "WOOL": 0, "EGG": 0, "STRAWBERRY": 0}
 MILK_BULL_D12 = 180
@@ -106,7 +106,7 @@ STRAW_LEAD_THRESHOLD = 190
 ADVISOR_MIN_DAY = 12
 P4_SHEEP_FLOOR = 8
 P4_RESUME_DAY = 10
-WEED_PRIORITY_THRESHOLD = 15
+WEED_PRIORITY_THRESHOLD = 8
 WEED_PRIORITY_PRIO = 1
 
 # CropAdvisor — was KAGG_CROP_ADVISOR=1 default ON

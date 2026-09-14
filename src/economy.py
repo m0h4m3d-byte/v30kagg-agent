@@ -377,6 +377,8 @@ class MarketEngine:
             amt = shed.get(p, 0)
             if p == "WOOL" and not force_dump:
                 amt -= wool_keep
+            if p == "MILK" and not force_dump and prices.get("MILK", 160) < 140:
+                continue
             if amt > 0 and (force_dump or day >= gate):
                 cap = MARKET_AWARE_CAPS.get(p, 80) if MARKET_AWARE_ON else 80
                 sell_capped(p, amt, cap)

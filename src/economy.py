@@ -404,7 +404,7 @@ class MarketEngine:
             sell_capped("MELON", melon, cap)
 
         strawberry = shed.get("STRAWBERRY", 0)
-        if strawberry > 0 and (force_dump or prices.get("STRAWBERRY", 120) >= 30
+        if strawberry > 0 and (force_dump or prices.get("STRAWBERRY", 120) >= 115
                                or day >= SELL_HOLD_DAY["STRAWBERRY"]):
             cap = MARKET_AWARE_CAPS["STRAWBERRY"] if MARKET_AWARE_ON else 80
             sell_capped("STRAWBERRY", strawberry, cap)

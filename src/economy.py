@@ -180,8 +180,10 @@ class MarketEngine:
                 buy("feed", feed_cap, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
 
         # v31-exp anti-flood: dynamic seeds inc TOMATO, reduced MELON
+        # ladder winners buy CARROT late (fast 3d cycle, 17k bulk): enable from day 18
         seed_plan = {"WHEAT": (self.plan.get("WHEAT",15), 24, 8, 0), "MELON": (self.plan.get("MELON",6), 10, 5 if day == 0 else 6, 0),
-                     "STRAWBERRY": (self.plan.get("STRAWBERRY",22), 14, 10, 3), "TOMATO": (self.plan.get("TOMATO",10), 18, 6, 6)}
+                     "STRAWBERRY": (self.plan.get("STRAWBERRY",22), 14, 10, 3), "TOMATO": (self.plan.get("TOMATO",10), 18, 6, 6),
+                     "CARROT": (20, 26, 8, 18)}
         for crop, (target, last_day, cap, start_day) in seed_plan.items():
             if day > last_day or day < start_day:
                 continue

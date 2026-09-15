@@ -102,20 +102,33 @@ class EnsembleAgent:
         self._adaptive_bull = _AdaptiveAgent(inner_factory=lambda: Agent(plan=BULL_PLAN), mode="veto")
         self._adaptive_crash = _AdaptiveAgent(inner_factory=lambda: Agent(plan=CRASH_PLAN), mode="veto")
         self.active = None
+        self.milk_hist = []
     def __call__(self, obs):
         day = obs.get("day", 0)
         if obs.get("step",0)==0:
             self.chosen=None
             self.active=None
+            self.milk_hist=[]
             self.bull.reset()
             self.crash.reset()
+        prices = obs.get("market",{}).get("prices",{})
+        milk = prices.get("MILK",160)
+        # track daily price (once per day)
+        if not self.milk_hist or (day > len(self.milk_hist)-1):
+            self.milk_hist.append(float(milk))
+            if len(self.milk_hist) > 4:
+                self.milk_hist.pop(0)
         if self.chosen is None and day >= 3:
-            prices = obs.get("market",{}).get("prices",{})
-            milk = prices.get("MILK",160)
             wool = prices.get("WOOL",200)
             inv = obs.get("market",{}).get("inventory",{})
-            # crash signal: milk weak OR wool weak OR milk inventory bloated (flood coming)
-            crash = (milk < 150) or (wool < 180) or (inv.get("MILK",10000) > 10300)
+            slope_crash = False
+            if len(self.milk_hist) >= 3:
+                d1 = self.milk_hist[-1]-self.milk_hist[-2]
+                d2 = self.milk_hist[-2]-self.milk_hist[-3]
+                # accelerating decline while still high = early crash warning
+                if milk < 170 and d1 < 0 and d1 < d2:
+                    slope_crash = True
+            crash = (milk < 150) or (wool < 180) or (inv.get("MILK",10000) > 10300) or slope_crash
             self.chosen = "crash" if crash else "bull"
             self.active = self._adaptive_crash if self.chosen=="crash" else self._adaptive_bull
         if self.active is None:

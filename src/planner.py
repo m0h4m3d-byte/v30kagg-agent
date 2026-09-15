@@ -196,7 +196,13 @@ class FarmPlanner:
                     _weed_count += 1
                 elif isinstance(_t, dict) and _t.get("kind") == "WEED":
                     _weed_count += 1
-        _dig_prio = self.WEED_PRIORITY_PRIO if _weed_count >= self.WEED_PRIORITY_THRESHOLD else 3
+        # adaptive: 15=critical, 5-14 early-game medium (fix 109277505 without hurting mean)
+        if _weed_count >= self.WEED_PRIORITY_THRESHOLD:
+            _dig_prio = self.WEED_PRIORITY_PRIO
+        elif _weed_count >= 5 and day < 20:
+            _dig_prio = 2  # medium: before PLANT(2) tie-break, after HARVEST/FEED
+        else:
+            _dig_prio = 3
         melon_cap = 28
         melon_on_field = sum(1 for row in tiles for t in row
                              if isinstance(t, dict) and t.get("kind") == "PLANT"

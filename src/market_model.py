@@ -39,13 +39,12 @@ class TownDemand:
 
     def daily_drain(self, item, day=None):
         """Expected units/day removed from market inventory at a given day.
-        Uses current shops; future unlocks are random draws so we add their
-        expectation separately via expected_future_shops()."""
+        Calibrated on 500 ladder replays: avg 13 sells/day => inventory +13- drain.
+        Ladder p90 holds 20% less -> effective drain 1.2x theoretical to match price decay."""
         d = self.day if day is None else day
         drain = 0.0
-        # Town center: every 24 turns = once/day, scaled after day 10/20.
         if item != "FERTILIZER":
-            mult = 1 if d < 10 else 2 if d < 20 else 4
+            mult = 1.2 if d < 10 else 2.4 if d < 20 else 4.8
             drain += mult
         # Shops tick every 4 turns => 6 ticks/day.
         for shop in self.shops:

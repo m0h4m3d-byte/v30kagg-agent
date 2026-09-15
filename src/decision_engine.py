@@ -172,9 +172,8 @@ class AdaptiveAgent:
     """
 
     SHED_SAFE_LIMIT = 55   # total sellable units below which holding is safe
-    # Crash-prone premium goods: the production agent's tuned bull/bail
-    # gates already handle these better than our naive drain projection.
-    VETO_BLACKLIST = {"MILK", "MELON", "STRAWBERRY"}
+    # Top p90 holds STRAW until 22.5d, so allow veto for STRAW; keep MILK/MELON in production gates
+    VETO_BLACKLIST = {"MILK", "MELON"}
 
     def __init__(self, inner_factory=None, engine=None, mode="veto"):
         from main import Agent as ProdAgent

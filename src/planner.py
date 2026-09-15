@@ -174,8 +174,8 @@ class FarmPlanner:
         return sum(1 for row in tiles for t in row
                    if isinstance(t, dict) and t.get("kind") == kind)
 
-    # weed-priority 5 as fix for 109277505 (10 weeds Day15 caused collapse)
-    WEED_PRIORITY_THRESHOLD = 5
+    # weed-priority 15 as Crop Dusta
+    WEED_PRIORITY_THRESHOLD = 15
     WEED_PRIORITY_PRIO = 1
 
     def collect_jobs(self, day: int, tiles, shed, seeds, invs,

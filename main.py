@@ -18,21 +18,19 @@ bundled with its src/ package (see docs/AGENTS.md).
 
 from src.economy import MarketEngine
 from src.planner import FarmPlanner
-from src.decision_engine import AdaptiveAgent as _AdaptiveAgent
 
 
 class Agent:
     """Parses observations and delegates to the modular engines."""
 
-    def __init__(self, plan=None):
-        self._plan = plan
+    def __init__(self):
         self.reset()
 
     def reset(self):
         self.day = 0
         self.hour = 0
-        self.market = MarketEngine(plan=self._plan)
-        self.planner = FarmPlanner(plan=self._plan)
+        self.market = MarketEngine()
+        self.planner = FarmPlanner()
 
     # Live views kept for introspection / regression tests.
     @property
@@ -90,64 +88,8 @@ class Agent:
         return {"farmer": actions[0], "hands": actions[1:], "market": orders}
 
 
-# Ensemble: bull (6/8) vs crash (3/10) — oracle +5,672 on 8 seeds
-BULL_PLAN = {"COW": 6, "SHEEP": 8, "GOOSE": 0, "MELON": 4, "STRAWBERRY": 22, "WHEAT": 18, "TOMATO": 10}
-CRASH_PLAN = {"COW": 3, "SHEEP": 10, "GOOSE": 0, "MELON": 4, "STRAWBERRY": 22, "WHEAT": 18, "TOMATO": 10}
-
-class EnsembleAgent:
-    def __init__(self):
-        self.bull = Agent(plan=BULL_PLAN)
-        self.crash = Agent(plan=CRASH_PLAN)
-        self.chosen = None
-        self._adaptive_bull = _AdaptiveAgent(inner_factory=lambda: Agent(plan=BULL_PLAN), mode="veto")
-        self._adaptive_crash = _AdaptiveAgent(inner_factory=lambda: Agent(plan=CRASH_PLAN), mode="veto")
-        self.active = None
-        self.milk_hist = []
-    def __call__(self, obs):
-        day = obs.get("day", 0)
-        if obs.get("step",0)==0:
-            self.chosen=None
-            self.active=None
-            self.milk_hist=[]
-            self.bull.reset()
-            self.crash.reset()
-        prices = obs.get("market",{}).get("prices",{})
-        milk = prices.get("MILK",160)
-        # track daily price (once per day)
-        if not self.milk_hist or (day > len(self.milk_hist)-1):
-            self.milk_hist.append(float(milk))
-            if len(self.milk_hist) > 4:
-                self.milk_hist.pop(0)
-        if self.chosen is None and day >= 3:
-            wool = prices.get("WOOL",200)
-            inv = obs.get("market",{}).get("inventory",{})
-            slope_crash = False
-            if len(self.milk_hist) >= 3:
-                d1 = self.milk_hist[-1]-self.milk_hist[-2]
-                d2 = self.milk_hist[-2]-self.milk_hist[-3]
-                # accelerating decline while still high = early crash warning
-                if milk < 170 and d1 < 0 and d1 < d2:
-                    slope_crash = True
-            crash = (milk < 150) or (wool < 180) or (inv.get("MILK",10000) > 10300) or slope_crash
-            self.chosen = "crash" if crash else "bull"
-            self.active = self._adaptive_crash if self.chosen=="crash" else self._adaptive_bull
-        if self.active is None:
-            # before day3 use bull as default
-            return self._adaptive_bull(obs)
-        return self.active(obs)
-
-_raw_agent = Agent()
-# Veto-mode wrapper: uses MarketModel projected_price to hold over-supplied goods
-# 32 seeds: raw 111,155 -> veto 112,023 (+868) trained on 500 ladder replays
-_adaptive = _AdaptiveAgent(inner_factory=Agent, mode="veto")
-agent = EnsembleAgent()  # production Top3 ensemble
-agent_raw = _raw_agent
-agent_veto = _adaptive
-agent_ensemble = agent
+agent = Agent()
 
 
 def agent_function(obs):
     return agent(obs)
-
-def agent_veto_function(obs):
-    return _adaptive(obs)

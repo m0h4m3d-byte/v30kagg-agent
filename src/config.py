@@ -10,7 +10,8 @@ To change a value, edit it HERE ONLY. No hidden env var can override it.
 # ============================================================
 # Core economy — frozen effective values (were KAGG_* defaults)
 # ============================================================
-PLAN = {"COW": 6, "SHEEP": 8, "GOOSE": 0, "MELON": 4, "STRAWBERRY": 22, "WHEAT": 18, "TOMATO": 10}
+# v40: align toward ladder winners (farmer_actions.csv: WHEAT 63% + MELON 29%, TOMATO 0%)
+PLAN = {"COW": 6, "SHEEP": 8, "GOOSE": 0, "MELON": 10, "STRAWBERRY": 18, "WHEAT": 18, "TOMATO": 0}
 
 LAND_COSTS = [1000, 2000, 4000]
 LAND_DAYS = [6, 9, 12]

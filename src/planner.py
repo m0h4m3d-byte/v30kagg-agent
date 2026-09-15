@@ -9,7 +9,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from src.constants import (
     CROP_CONFIG, SHED_TILES, COOP_POS,
 )
-from src.economy import DEFAULT_PLAN as PLAN, PASTURE_BUFFER, MarketEngine, ANIMAL_ADVISOR_ON
+from src.economy import PLAN, PASTURE_BUFFER, MarketEngine, ANIMAL_ADVISOR_ON
 from src.config import (
     CROP_ADVISOR_ON,
     MELON_LAST_DAY, STRAWBERRY_LAST_DAY,
@@ -151,9 +151,7 @@ class FarmPlanner:
         unit_task: per-unit in-flight task (pos + op), reset each day.
     """
 
-    def __init__(self, plan=None):
-        from src.config import PLAN as _P
-        self.plan = dict(plan) if plan else dict(_P)
+    def __init__(self):
         self.reset()
 
     def reset(self):
@@ -198,16 +196,7 @@ class FarmPlanner:
                     _weed_count += 1
                 elif isinstance(_t, dict) and _t.get("kind") == "WEED":
                     _weed_count += 1
-        # adaptive: 15=critical, 8+=urgent prio 1 (ladder winners hold 0-1 weeds;
-        # our v38 died at 13-20 weeds while DIG lost ties to WATER/PLANT)
-        if _weed_count >= self.WEED_PRIORITY_THRESHOLD:
-            _dig_prio = self.WEED_PRIORITY_PRIO
-        elif _weed_count >= 8 and day < 20:
-            _dig_prio = 1
-        elif _weed_count >= 5 and day < 20:
-            _dig_prio = 2  # medium: before PLANT(2) tie-break, after HARVEST/FEED
-        else:
-            _dig_prio = 3
+        _dig_prio = self.WEED_PRIORITY_PRIO if _weed_count >= self.WEED_PRIORITY_THRESHOLD else 3
         melon_cap = 28
         melon_on_field = sum(1 for row in tiles for t in row
                              if isinstance(t, dict) and t.get("kind") == "PLANT"
@@ -272,7 +261,7 @@ class FarmPlanner:
                                 break
         _skip_build_day0 = (day == 0 and _hour < 12)
         if not _skip_build_day0 and not _is_final and day > 2:
-            build_target = min(self.plan["COW"] + self.plan["SHEEP"],
+            build_target = min(PLAN["COW"] + PLAN["SHEEP"],
                                sum(animals_ordered.get(k, 0) for k in ("COW", "SHEEP")) + PASTURE_BUFFER)
             total_pastures = self._count_structs(tiles, "PASTURE")
             pasture_jobs = total_pastures
@@ -306,8 +295,7 @@ class FarmPlanner:
                         jobs.append((p, "PLACE", 2, "GOOSE"))
 
         active = {"WHEAT": True, "MELON": is_melon_season(day),
-                  "STRAWBERRY": is_strawberry_season(day),
-                  "CARROT": True, "TOMATO": True}
+                  "STRAWBERRY": is_strawberry_season(day)}
         if CROP_ADVISOR_ON and market_ctx:
             crop_order = _advisor_crop_order(day, market_ctx)
         else:

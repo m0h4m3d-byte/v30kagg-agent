@@ -12,7 +12,7 @@ from typing import Dict, List
 # All tunables imported from single source of truth — src/config.py is the ONLY
 # place that holds numbers. No os.environ / KAGG_* reads exist anywhere.
 from src.config import (
-    PLAN as DEFAULT_PLAN, FEED_RESERVE, FERT_RESERVE,
+    PLAN, FEED_RESERVE, FERT_RESERVE,
     ANIMAL_ADVISOR_ON, MILK_CRASH_PRICE, ANIMAL_ADVISOR_MIN_DAY, MILK_TREND_DROP,
     PASTURE_BUFFER, HIRE_TARGET, HIRE_RAMP,
 )
@@ -59,8 +59,7 @@ class MarketEngine:
         animals_ordered: cumulative animal purchases (reset only per game)
     """
 
-    def __init__(self, plan=None):
-        self.plan = dict(plan) if plan else dict(DEFAULT_PLAN)
+    def __init__(self):
         self.reset()
 
     def reset(self):
@@ -118,10 +117,6 @@ class MarketEngine:
         orders = []
         pending = 0
         animals_now, cows, sheep, geese = self._animal_counts(me)
-        # field state: empty tiles (plantable) and weeds (capital eaters)
-        _empty = sum(1 for row in me["tiles"] for t in row if t is None)
-        _weeds = sum(1 for row in me["tiles"] for t in row
-                     if t == "WEED" or (isinstance(t, dict) and t.get("kind") == "WEED"))
 
         def can(cost):
             return money - pending - cost >= RESERVE
@@ -184,18 +179,10 @@ class MarketEngine:
                 buy("feed", feed_cap, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
 
         # v31-exp anti-flood: dynamic seeds inc TOMATO, reduced MELON
-        # ladder winners buy CARROT late (fast 3d cycle, 17k bulk): enable from day 18
-        seed_plan = {"WHEAT": (self.plan.get("WHEAT",15), 24, 8, 0), "MELON": (self.plan.get("MELON",6), 10, 5 if day == 0 else 6, 0),
-                     "STRAWBERRY": (self.plan.get("STRAWBERRY",22), 14, 10, 3), "TOMATO": (self.plan.get("TOMATO",10), 18, 6, 6),
-                     "CARROT": (20, 26, 8, 18)}
+        seed_plan = {"WHEAT": (PLAN.get("WHEAT",15), 24, 8, 0), "MELON": (PLAN.get("MELON",6), 10, 5 if day == 0 else 6, 0),
+                     "STRAWBERRY": (PLAN.get("STRAWBERRY",22), 14, 10, 3), "TOMATO": (PLAN.get("TOMATO",10), 18, 6, 6)}
         for crop, (target, last_day, cap, start_day) in seed_plan.items():
             if day > last_day or day < start_day:
-                continue
-            # don't buy seeds the field can't absorb: CARROT/TOMATO need free tiles,
-            # and a weed-choked field (>=10) eats seed capital — fix weeds first
-            if crop in ("CARROT", "TOMATO") and _empty < 5:
-                continue
-            if _weeds >= 10 and crop in ("CARROT", "STRAWBERRY", "TOMATO"):
                 continue
             have = seeds.get(crop, 0)
             if have < target:
@@ -218,7 +205,7 @@ class MarketEngine:
             #   V2B        : floor 4 until d9, full resume from d10
             #   V1         : floor 4, never self-resumes (batch-4 arm)
             # Any YARN_STORE sighting snaps the target back to PLAN.
-            sheep_target = self.plan["SHEEP"]
+            sheep_target = PLAN["SHEEP"]
             _cap_floor, _cap_resume = None, None
             if P4_SHEEP_CAP_V2:
                 _cap_floor, _cap_resume = P4V2_FLOOR, P4V2_RESUME_DAY
@@ -270,7 +257,7 @@ class MarketEngine:
                         early_slowdown = True
                     if d1 < 0 and d1 < d2:
                         early_slowdown = True
-            cow_target = self.plan["COW"]
+            cow_target = PLAN["COW"]
             crash_fired = False
             if ANIMAL_ADVISOR_ON and day >= ANIMAL_ADVISOR_MIN_DAY:
                 trend_broken = (self.milk_peak >= 100
@@ -280,7 +267,7 @@ class MarketEngine:
                     cow_frozen = cows + self._unplaced_animal(invs, shed, "COW")
                     cow_target = cow_frozen
                     sheep_target = max(sheep_target,
-                                       self.plan["COW"] + self.plan["SHEEP"] - cow_frozen)
+                                       PLAN["COW"] + PLAN["SHEEP"] - cow_frozen)
             self.milk_crash_active = crash_fired
             for animal, target in (("SHEEP", sheep_target), ("COW", cow_target)):
                 # no-waste-buying: skip if beyond last viable day for this animal

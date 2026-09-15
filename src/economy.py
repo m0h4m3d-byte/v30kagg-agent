@@ -155,7 +155,8 @@ class MarketEngine:
                 planned = 0
                 while hired + planned < target_hands and planned < step:
                     cost = _fib(hired + planned)
-                    if money - pending - cost < 5:
+                    # liquidity gate: never hire if post-hire cash <500 (fix Day5-15 bankruptcy 109277505)
+                    if money - pending - cost < 500:
                         break
                     orders.append(["HIRE"])
                     pending += cost
@@ -175,8 +176,12 @@ class MarketEngine:
         if shed.get("WHEAT", 0) < feed_need and wheat_price <= 70:
             q = min(feed_need - shed.get("WHEAT", 0), 6)
             if q > 0 and q * wheat_price <= money - pending:
-                feed_cap = 4 if animals_now <= 2 else 2 if animals_now < 8 else 3
-                buy("feed", feed_cap, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
+                # liquidity gate: don't burn last 500$ on feed (caused 518 WHEAT buy while broke)
+                if money - pending - q * wheat_price < 500 and day < 15:
+                    pass
+                else:
+                    feed_cap = 4 if animals_now <= 2 else 2 if animals_now < 8 else 3
+                    buy("feed", feed_cap, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=500 if day < 15 else 0)
 
         # v31-exp anti-flood: dynamic seeds inc TOMATO, reduced MELON
         seed_plan = {"WHEAT": (PLAN.get("WHEAT",15), 24, 8, 0), "MELON": (PLAN.get("MELON",6), 10, 5 if day == 0 else 6, 0),

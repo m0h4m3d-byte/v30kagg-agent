@@ -8,3 +8,6 @@ evaluation_report.json
 venv/
 .env
 replays/*.json
+replays/*.csv
+*.tar.gz
+*.zip

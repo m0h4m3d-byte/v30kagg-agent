@@ -9,7 +9,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from src.constants import (
     CROP_CONFIG, SHED_TILES, COOP_POS,
 )
-from src.economy import PLAN, PASTURE_BUFFER, MarketEngine, ANIMAL_ADVISOR_ON
+from src.economy import DEFAULT_PLAN as PLAN, PASTURE_BUFFER, MarketEngine, ANIMAL_ADVISOR_ON
 from src.config import (
     CROP_ADVISOR_ON,
     MELON_LAST_DAY, STRAWBERRY_LAST_DAY,
@@ -151,7 +151,9 @@ class FarmPlanner:
         unit_task: per-unit in-flight task (pos + op), reset each day.
     """
 
-    def __init__(self):
+    def __init__(self, plan=None):
+        from src.config import PLAN as _P
+        self.plan = dict(plan) if plan else dict(_P)
         self.reset()
 
     def reset(self):
@@ -267,7 +269,7 @@ class FarmPlanner:
                                 break
         _skip_build_day0 = (day == 0 and _hour < 12)
         if not _skip_build_day0 and not _is_final and day > 2:
-            build_target = min(PLAN["COW"] + PLAN["SHEEP"],
+            build_target = min(self.plan["COW"] + self.plan["SHEEP"],
                                sum(animals_ordered.get(k, 0) for k in ("COW", "SHEEP")) + PASTURE_BUFFER)
             total_pastures = self._count_structs(tiles, "PASTURE")
             pasture_jobs = total_pastures

@@ -303,7 +303,8 @@ class FarmPlanner:
                         jobs.append((p, "PLACE", 2, "GOOSE"))
 
         active = {"WHEAT": True, "MELON": is_melon_season(day),
-                  "STRAWBERRY": is_strawberry_season(day)}
+                  "STRAWBERRY": is_strawberry_season(day),
+                  "CARROT": True, "TOMATO": True}
         if CROP_ADVISOR_ON and market_ctx:
             crop_order = _advisor_crop_order(day, market_ctx)
         else:

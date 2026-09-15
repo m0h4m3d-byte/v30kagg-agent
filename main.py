@@ -110,8 +110,13 @@ class EnsembleAgent:
             self.bull.reset()
             self.crash.reset()
         if self.chosen is None and day >= 3:
-            milk = obs.get("market",{}).get("prices",{}).get("MILK",160)
-            self.chosen = "crash" if milk < 150 else "bull"
+            prices = obs.get("market",{}).get("prices",{})
+            milk = prices.get("MILK",160)
+            wool = prices.get("WOOL",200)
+            inv = obs.get("market",{}).get("inventory",{})
+            # crash signal: milk weak OR wool weak OR milk inventory bloated (flood coming)
+            crash = (milk < 150) or (wool < 180) or (inv.get("MILK",10000) > 10300)
+            self.chosen = "crash" if crash else "bull"
             self.active = self._adaptive_crash if self.chosen=="crash" else self._adaptive_bull
         if self.active is None:
             # before day3 use bull as default

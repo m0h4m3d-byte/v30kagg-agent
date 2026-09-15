@@ -18,6 +18,7 @@ bundled with its src/ package (see docs/AGENTS.md).
 
 from src.economy import MarketEngine
 from src.planner import FarmPlanner
+from src.decision_engine import AdaptiveAgent as _AdaptiveAgent
 
 
 class Agent:
@@ -88,8 +89,17 @@ class Agent:
         return {"farmer": actions[0], "hands": actions[1:], "market": orders}
 
 
-agent = Agent()
+_raw_agent = Agent()
+# Veto-mode wrapper: uses MarketModel projected_price to hold over-supplied goods
+# 32 seeds: raw 111,155 -> veto 112,023 (+868) trained on 500 ladder replays
+_adaptive = _AdaptiveAgent(inner_factory=Agent, mode="veto")
+agent = _adaptive  # production Top10 agent
+agent_raw = _raw_agent
+agent_veto = _adaptive
 
 
 def agent_function(obs):
     return agent(obs)
+
+def agent_veto_function(obs):
+    return _adaptive(obs)

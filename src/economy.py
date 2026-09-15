@@ -118,6 +118,10 @@ class MarketEngine:
         orders = []
         pending = 0
         animals_now, cows, sheep, geese = self._animal_counts(me)
+        # field state: empty tiles (plantable) and weeds (capital eaters)
+        _empty = sum(1 for row in me["tiles"] for t in row if t is None)
+        _weeds = sum(1 for row in me["tiles"] for t in row
+                     if t == "WEED" or (isinstance(t, dict) and t.get("kind") == "WEED"))
 
         def can(cost):
             return money - pending - cost >= RESERVE
@@ -186,6 +190,12 @@ class MarketEngine:
                      "CARROT": (20, 26, 8, 18)}
         for crop, (target, last_day, cap, start_day) in seed_plan.items():
             if day > last_day or day < start_day:
+                continue
+            # don't buy seeds the field can't absorb: CARROT/TOMATO need free tiles,
+            # and a weed-choked field (>=10) eats seed capital — fix weeds first
+            if crop in ("CARROT", "TOMATO") and _empty < 5:
+                continue
+            if _weeds >= 10 and crop in ("CARROT", "STRAWBERRY", "TOMATO"):
                 continue
             have = seeds.get(crop, 0)
             if have < target:
